@@ -1,4 +1,5 @@
 import json
+import os
 import socket
 import ssl
 import urllib.error
@@ -157,6 +158,26 @@ def normalize_base_url(base_url: str) -> str:
     return base_url.strip().rstrip("/")
 
 
+def _truthy_env(name: str) -> bool:
+    value = (os.getenv(name) or "").strip().lower()
+    return value in {"1", "true", "yes", "on"}
+
+
+def _build_ssl_context() -> ssl.SSLContext:
+    context = ssl.create_default_context()
+
+    ca_bundle = (os.getenv("REDMINE_CA_BUNDLE") or "").strip()
+    if ca_bundle:
+        context.load_verify_locations(cafile=ca_bundle)
+
+    # AICODE-NOTE: Временный аварийный режим для проблемных SSL-окружений; не использовать на prod постоянно.
+    if _truthy_env("REDMINE_SSL_NO_VERIFY"):
+        context.check_hostname = False
+        context.verify_mode = ssl.CERT_NONE
+
+    return context
+
+
 def _error_result(
     *,
     error_target: str,
@@ -189,7 +210,11 @@ def fetch_time_entry_activities(api_key: str, base_url: str) -> tuple[list[dict]
     )
 
     try:
-        with urllib.request.urlopen(request, timeout=5) as response:
+        with urllib.request.urlopen(
+            request,
+            timeout=10,
+            context=_build_ssl_context(),
+        ) as response:
             if response.status != 200:
                 return [], "unknown"
             payload = json.loads(response.read().decode("utf-8"))
@@ -230,7 +255,11 @@ def verify_current_user(api_key: str, base_url: str) -> RedmineVerifyResult:
     )
 
     try:
-        with urllib.request.urlopen(request, timeout=5) as response:
+        with urllib.request.urlopen(
+            request,
+            timeout=5,
+            context=_build_ssl_context(),
+        ) as response:
             if response.status == 200:
                 return RedmineVerifyResult(ok=True)
             return _error_result(error_target="redmine_base_url", error_code="unknown")
@@ -271,7 +300,11 @@ def fetch_issue(api_key: str, base_url: str, issue_id: int) -> RedmineIssueResul
     )
 
     try:
-        with urllib.request.urlopen(request, timeout=5) as response:
+        with urllib.request.urlopen(
+            request,
+            timeout=5,
+            context=_build_ssl_context(),
+        ) as response:
             if response.status != 200:
                 return _issue_error_result("unknown", "не удалось получить задачу")
             payload = json.loads(response.read().decode("utf-8"))
@@ -343,7 +376,11 @@ def create_time_entry(
     )
 
     try:
-        with urllib.request.urlopen(request, timeout=10) as response:
+        with urllib.request.urlopen(
+            request,
+            timeout=10,
+            context=_build_ssl_context(),
+        ) as response:
             if response.status not in {200, 201}:
                 return RedmineTimeEntryResult(
                     ok=False,
@@ -416,7 +453,11 @@ def delete_time_entry(
     )
 
     try:
-        with urllib.request.urlopen(request, timeout=10) as response:
+        with urllib.request.urlopen(
+            request,
+            timeout=10,
+            context=_build_ssl_context(),
+        ) as response:
             if response.status not in {200, 204}:
                 return RedmineTimeEntryResult(
                     ok=False,
