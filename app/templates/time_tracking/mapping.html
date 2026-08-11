@@ -1,0 +1,158 @@
+{% extends "main/index.html" %}
+
+{% block title %}Мапинг данных{% endblock %}
+
+{% block main_content %}
+  <div
+    class="box page-card"
+    data-mapping-page="true"
+    {% if process %}
+      data-process-id="{{ process.id }}"
+      data-process-status="{{ process.status }}"
+      data-read-only="{{ 'true' if read_only else 'false' }}"
+    {% endif %}
+  >
+    <h1 class="title is-4 title-black app-page-title">Мапинг данных</h1>
+    <p class="subtitle is-6 app-page-subtitle mb-5">
+      {% if process %}
+        Процесс #{{ process.id }} — {{ process.status_label }}.
+      {% else %}
+        Импортированные строки из загруженного файла.
+      {% endif %}
+    </p>
+
+    {% if counters %}
+      <div class="mb-4 mapping-counters" data-mapping-counters="true">
+        <span class="tag is-light">Всего: {{ counters.total }}</span>
+        <span class="tag is-info is-light">Сопоставлено: {{ counters.mapped }}</span>
+        <span class="tag is-warning is-light">Без сопоставления: {{ counters.unmapped }}</span>
+        <span class="tag is-success is-light">Отправлено: {{ counters.posted }}</span>
+      </div>
+    {% endif %}
+
+    {% if process and process.error_message %}
+      <div class="notification is-danger is-light mb-4" data-process-error="true">
+        {{ process.error_message }}
+      </div>
+    {% endif %}
+
+    <div class="table-wrap">
+      <table class="table is-fullwidth is-striped is-hoverable app-data-table" data-mapping-table="true">
+        <thead>
+          <tr>
+            <th data-column="Номер">Номер</th>
+            <th data-column="Название">Название</th>
+            <th data-column="Дата">Дата</th>
+            <th data-column="Длительность">Длительность</th>
+            {% if show_task_mapping %}
+              <th data-column="Задача">Задача</th>
+            {% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr
+              data-mapping-row="true"
+              data-row-position="{{ loop.index }}"
+              data-row-number="{{ row.row_number }}"
+              data-row-name="{{ row.name }}"
+              {% if show_task_mapping %}
+                data-row-id="{{ row.id }}"
+                data-task-id="{{ row.task_id or '' }}"
+                data-match-source="{{ row.match_source }}"
+                data-posted="{{ 'true' if row.posted_to_redmine else 'false' }}"
+              {% endif %}
+            >
+              <td data-row-number-cell="true">{{ row.row_number }}</td>
+              <td data-row-name-cell="true">{{ row.name }}</td>
+              <td data-row-date-cell="true">{{ row.work_date }}</td>
+              <td data-row-duration-cell="true">{{ row.duration }}</td>
+              {% if show_task_mapping %}
+                <td data-task-cell="true">
+                  {% if row.task %}
+                    <a
+                      href="{{ url_for('tasks.detail', task_id=row.task.id) }}"
+                      data-selected-task="true"
+                      data-task-link="true"
+                      data-task-link-id="{{ row.task.id }}"
+                    >{{ row.task.redmine_issue_title }}</a>
+                  {% else %}
+                    <div data-selected-task="true" data-unmapped="true">Не сопоставлено</div>
+                  {% endif %}
+                  {% if not read_only %}
+                    <div class="task-picker mt-2" data-task-picker="true" data-row-id="{{ row.id }}">
+                      <input
+                        class="input is-small"
+                        type="search"
+                        placeholder="Поиск задачи..."
+                        data-redmine-issue-search="true"
+                        data-task-search-input="true"
+                        {% if read_only %}disabled{% endif %}
+                      >
+                      <div
+                        class="task-picker-results"
+                        data-task-search-results="true"
+                        hidden
+                      ></div>
+                      <div class="mt-2 is-size-7">
+                        <a
+                          href="{{ url_for('tasks.new') }}"
+                          data-redmine-mapping-action="create-task"
+                          data-create-task-link="true"
+                        >
+                          Создать задачу
+                        </a>
+                      </div>
+                    </div>
+                  {% endif %}
+                </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="mt-5 buttons">
+      {% if process and process.can_post %}
+        <form method="post" action="{{ url_for('time_tracking.post', process_id=process.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="button is-primary" data-action="post-time-entries">
+            Отметить
+          </button>
+        </form>
+        <form method="post" action="{{ url_for('time_tracking.rematch', process_id=process.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="button is-link is-light" data-action="rematch-process">
+            Определить
+          </button>
+        </form>
+      {% endif %}
+      {% if process and process.can_rollback %}
+        <form method="post" action="{{ url_for('time_tracking.rollback', process_id=process.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="button is-warning is-light" data-action="rollback-time-entries">
+            Откатить
+          </button>
+        </form>
+      {% endif %}
+      {% if process and process.can_cancel %}
+        <form method="post" action="{{ url_for('time_tracking.cancel', process_id=process.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="button is-danger is-light" data-action="cancel-process">
+            Отмена
+          </button>
+        </form>
+      {% endif %}
+      <a class="button is-light" href="{{ url_for('time_tracking.upload') }}">Загрузить другой файл</a>
+      <a class="button is-light" href="{{ url_for('main.index') }}">На главную</a>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  {{ super() }}
+  {% if show_task_mapping and not read_only %}
+    <script src="{{ url_for('static', filename='js/time_tracking_mapping.js') }}"></script>
+  {% endif %}
+{% endblock %}

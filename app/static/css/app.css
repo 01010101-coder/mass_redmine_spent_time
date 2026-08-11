@@ -1,0 +1,336 @@
+:root {
+  /* AICODE-NOTE: Централизованная палитра интерфейса по требованию проекта. */
+  --color-white: #ffffff;
+  --color-blue: #273cdb;
+  --color-orange: #ff8001;
+  --surface-muted: var(--color-white);
+}
+
+body {
+  background-color: var(--surface-muted);
+  color: var(--color-blue);
+  min-height: 100vh;
+}
+
+.title,
+.label {
+  color: #333333;
+}
+
+.task-form-title {
+  color: #333333;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.app-page-title {
+  color: #333333;
+  font-weight: 700;
+}
+
+.app-page-subtitle {
+  color: #4a4a4a;
+}
+
+.field .label {
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+}
+
+.navbar.is-brand {
+  background-color: var(--color-blue);
+}
+
+.navbar.is-brand .navbar-brand .navbar-item,
+.navbar.is-brand .navbar-menu .navbar-item {
+  color: var(--color-white);
+}
+
+.navbar.is-brand .navbar-item:hover,
+.navbar.is-brand .navbar-link:hover {
+  background-color: var(--color-orange);
+  color: var(--color-white);
+}
+
+.button.is-brand {
+  background-color: var(--color-blue);
+  color: var(--color-white);
+  border-color: var(--color-blue);
+}
+
+.button.is-brand:hover {
+  background-color: var(--color-orange);
+  border-color: var(--color-orange);
+  color: var(--color-white);
+}
+
+.button.is-primary,
+.button.is-link {
+  background-color: var(--color-blue);
+  border-color: var(--color-blue);
+  color: var(--color-white);
+}
+
+.button.is-primary:hover,
+.button.is-link:hover {
+  background-color: var(--color-orange);
+  border-color: var(--color-orange);
+  color: var(--color-white);
+}
+
+.button.is-warning,
+.button.is-danger {
+  background-color: var(--color-orange);
+  border-color: var(--color-orange);
+  color: var(--color-white);
+}
+
+.button.is-warning:hover,
+.button.is-danger:hover {
+  background-color: var(--color-blue);
+  border-color: var(--color-blue);
+  color: var(--color-white);
+}
+
+.button.is-light {
+  background-color: var(--color-white);
+  border-color: var(--color-blue);
+  color: var(--color-blue);
+}
+
+.button.is-light:hover {
+  background-color: var(--color-blue);
+  border-color: var(--color-blue);
+  color: var(--color-white);
+}
+
+.input:focus,
+.textarea:focus,
+.select select:focus {
+  border-color: var(--color-blue);
+  box-shadow: 0 0 0 0.125em rgba(39, 60, 219, 0.25);
+}
+
+.input,
+.textarea,
+.select select {
+  background-color: var(--color-white);
+  border: 1px solid #e0e0e0;
+  color: #333333;
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: #8a8a8a;
+}
+
+.select:not(.is-multiple):not(.is-loading)::after {
+  border-color: var(--color-blue);
+}
+
+input[type="checkbox"] {
+  accent-color: var(--color-blue);
+}
+
+.input.is-danger,
+.textarea.is-danger,
+.select select.is-danger {
+  border-color: var(--color-orange);
+}
+
+.help.is-danger {
+  color: var(--color-orange);
+}
+
+.notification.is-success,
+.notification.is-warning,
+.notification.is-danger {
+  background-color: rgba(255, 128, 1, 0.12);
+  border: 1px solid rgba(255, 128, 1, 0.35);
+  color: var(--color-blue);
+}
+
+.tag.is-danger,
+.tag.is-warning,
+.tag.is-success,
+.tag.is-info,
+.tag.is-dark {
+  background-color: rgba(39, 60, 219, 0.12);
+  color: var(--color-blue);
+}
+
+a {
+  color: var(--color-blue);
+}
+
+a:hover {
+  color: var(--color-orange);
+}
+
+.auth-shell {
+  min-height: calc(100vh - 3.25rem);
+  display: flex;
+  align-items: center;
+}
+
+.auth-card {
+  border-radius: 12px;
+  border: 1px solid rgba(39, 60, 219, 0.2);
+  box-shadow: 0 8px 24px rgba(39, 60, 219, 0.1);
+}
+
+.page-card {
+  border-radius: 12px;
+  border: 1px solid rgba(39, 60, 219, 0.15);
+  box-shadow: 0 4px 16px rgba(39, 60, 219, 0.08);
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.table,
+.table td,
+.table th {
+  background-color: var(--color-white);
+  color: #333333;
+  border-color: #e8e8e8;
+}
+
+.table.is-striped tbody tr:not(.is-selected):nth-child(even) {
+  background-color: #f8f9ff;
+}
+
+.table.is-hoverable tbody tr:not(.is-selected):hover {
+  background-color: #f2f5ff;
+}
+
+.task-alias-add-form {
+  margin-bottom: 0.75rem;
+}
+
+.task-alias-add-row .control .input,
+.task-alias-add-row .control .button {
+  height: 2.5em;
+}
+
+.task-alias-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task-alias-item {
+  display: flex;
+  align-items: center;
+  padding: 0.45rem 0;
+  border-top: 1px solid #f0f0f0;
+}
+
+.task-alias-value {
+  color: var(--color-blue);
+  font-weight: 500;
+}
+
+.task-alias-delete-form {
+  margin-left: auto;
+}
+
+.task-alias-delete-button {
+  margin-left: 1rem;
+  color: #d14b4b;
+}
+
+.task-alias-delete-button:hover {
+  color: #ff8001;
+}
+
+.directory-link-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid #e0e0e0;
+  border-radius: 10px;
+  font-weight: 600;
+  color: #333333;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.directory-link-card:hover {
+  background-color: #f4f6ff;
+  border-color: var(--color-blue);
+  color: var(--color-blue);
+}
+
+.app-data-table td a {
+  font-weight: 600;
+}
+
+.box {
+  background-color: var(--color-white);
+  color: #333333;
+}
+
+.table thead th {
+  color: var(--color-blue);
+  background-color: #f6f8ff;
+  font-weight: 700;
+}
+
+.footer-note {
+  color: var(--color-blue);
+  font-size: 0.875rem;
+  opacity: 0.8;
+}
+
+.title-black {
+  color: var(--color-blue);
+}
+
+.mapping-counters .tag {
+  margin-right: 0.35rem;
+  margin-bottom: 0.35rem;
+}
+
+.task-picker {
+  position: relative;
+  max-width: 280px;
+}
+
+.task-picker-results {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: 100%;
+  margin-top: 0.25rem;
+  background: var(--color-white);
+  border: 1px solid #d7d7d7;
+  border-radius: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.task-picker-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 0.55rem 0.75rem;
+  cursor: pointer;
+  color: #333333;
+}
+
+.task-picker-item:hover {
+  background: #f4f6ff;
+  color: var(--color-blue);
+}
+
+.task-picker-empty {
+  padding: 0.55rem 0.75rem;
+  color: #666666;
+  font-size: 0.875rem;
+}

@@ -1,0 +1,30 @@
+{% macro render_field(field) %}
+  <div class="field">
+    <label class="label" for="{{ field.id }}">{{ field.label.text }}</label>
+    <div class="control{% if field.type == 'PasswordField' %} has-icons-left{% endif %}">
+      {% if field.type == 'SelectField' %}
+        <div class="select is-fullwidth">
+          {{ field(class="") }}
+        </div>
+      {% elif field.type == 'PasswordField' %}
+        {{ field(class="input") }}
+        <span class="icon is-small is-left">
+          <i class="fas fa-lock"></i>
+        </span>
+      {% else %}
+        {{ field(class="input") }}
+      {% endif %}
+    </div>
+    {% for error in field.errors %}
+      <p class="help is-danger">{{ error }}</p>
+    {% endfor %}
+  </div>
+{% endmacro %}
+
+{% macro render_submit(field, style="is-primary") %}
+  <div class="field">
+    <div class="control">
+      {{ field(class="button " + style + " is-fullwidth") }}
+    </div>
+  </div>
+{% endmacro %}

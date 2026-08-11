@@ -1,0 +1,47 @@
+{% extends "main/index.html" %}
+
+{% block title %}Загрузка трудозатрат{% endblock %}
+
+{% block main_content %}
+  <div class="box page-card">
+    <h1 class="title is-4 title-black app-page-title">Загрузка трудозатрат</h1>
+    <p class="subtitle is-6 app-page-subtitle mb-5">
+      Загрузите Excel-файл с колонками «Название», «Дата» и «Длительность».
+    </p>
+
+    {% if error_message %}
+      <div class="notification is-danger is-light mb-4" data-upload-error="true">
+        {{ error_message }}
+      </div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('time_tracking.upload_post') }}" enctype="multipart/form-data" data-upload-form="true">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="field">
+        <label class="label" for="file">Файл Excel (.xlsx)</label>
+        <div class="control">
+          <input
+            class="input"
+            type="file"
+            id="file"
+            name="file"
+            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            data-upload-input="true"
+          >
+        </div>
+      </div>
+
+      <div class="field is-grouped mt-5">
+        <div class="control">
+          <button type="submit" class="button is-primary" data-upload-submit="true">
+            Загрузить
+          </button>
+        </div>
+        <div class="control">
+          <a class="button is-light" href="{{ url_for('main.index') }}">На главную</a>
+        </div>
+      </div>
+    </form>
+  </div>
+{% endblock %}

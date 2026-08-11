@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Создание задачи{% endblock %}
+
+{% block content %}
+<main class="section">
+  <div class="container is-max-desktop">
+    <h1 class="title is-4 task-form-title">Создание задачи</h1>
+
+    <form
+      method="post"
+      action="{{ form_action }}"
+      data-task-form="true"
+      data-hours-validation="{{ hours_validation or '' }}"
+    >
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="field" data-field-wrapper="redmine_issue_id">
+        <label class="label" for="redmine_issue_id">Номер задачи в redmine</label>
+        <div class="control">
+          {{ form.redmine_issue_id(class_="input" + (" is-danger" if redmine_error else "")) }}
+        </div>
+        {% if redmine_error %}
+          <p class="help is-danger" data-field-error="redmine_issue_id">{{ redmine_error }}</p>
+        {% endif %}
+      </div>
+
+      <div class="field" data-field-wrapper="redmine_issue_title">
+        <label class="label" for="redmine_issue_title">Название задачи</label>
+        <div class="control">
+          {{ form.redmine_issue_title(class_="input", readonly=True, data_readonly="true") }}
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="activity_id">Activity</label>
+        <div class="control">
+          <div class="select is-fullwidth">
+            {{ form.activity_id() }}
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="hours">Часы</label>
+        <div class="control">
+          {{ form.hours() }}
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="comment">Комментарий</label>
+        <div class="control">
+          {{ form.comment() }}
+        </div>
+      </div>
+
+      <div class="field is-grouped">
+        <div class="control">
+          <button type="submit" class="button is-primary" data-action="save-task">Сохранить</button>
+        </div>
+        <div class="control">
+          <a class="button is-light" href="{{ cancel_url }}">Отмена</a>
+        </div>
+      </div>
+    </form>
+  </div>
+</main>
+<script src="{{ url_for('static', filename='js/tasks.js') }}"></script>
+{% endblock %}

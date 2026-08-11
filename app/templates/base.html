@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Redmine Auto Time{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.3/css/bulma.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  </head>
+  <body class="{% block body_class %}{% endblock %}">
+    {% if current_user.is_authenticated %}
+      <nav class="navbar is-brand" role="navigation" aria-label="main navigation">
+        <div class="navbar-menu is-active">
+          <div class="navbar-start">
+            <a class="navbar-item" href="{{ url_for('main.index') }}" data-nav-item="main">
+              <span class="icon"><i class="fas fa-home"></i></span>
+              <span>Главная страница</span>
+            </a>
+            <a class="navbar-item" href="{{ url_for('tasks.index') }}" data-nav-item="tasks">
+              <span class="icon"><i class="fas fa-list-check"></i></span>
+              <span>Задачи</span>
+            </a>
+            <a class="navbar-item" href="{{ url_for('profile.index') }}" data-nav-item="profile">
+              <span class="icon"><i class="fas fa-user"></i></span>
+              <span>Личный кабинет</span>
+            </a>
+            <a class="navbar-item" href="{{ url_for('directories.index') }}" data-nav-item="directories">
+              <span class="icon"><i class="fas fa-book"></i></span>
+              <span>Справочники</span>
+            </a>
+            {% if current_user.is_admin %}
+              <a class="navbar-item" href="{{ url_for('admin.users') }}">
+                <span class="icon"><i class="fas fa-users"></i></span>
+                <span>Пользователи</span>
+              </a>
+            {% endif %}
+          </div>
+          <div class="navbar-end">
+            <div class="navbar-item">
+              <form method="post" action="{{ url_for('auth.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="button is-small is-light">
+                  <span class="icon"><i class="fas fa-right-from-bracket"></i></span>
+                  <span>Выйти</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    {% endif %}
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="container mt-4">
+          {% for category, message in messages %}
+            <div class="notification {% if category == 'success' %}is-success is-light{% else %}is-danger is-light{% endif %}">
+              <button class="delete"></button>
+              {{ message }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+
+    <script>
+      document.querySelectorAll(".notification .delete").forEach((button) => {
+        button.addEventListener("click", () => {
+          button.parentElement.remove();
+        });
+      });
+    </script>
+  </body>
+</html>

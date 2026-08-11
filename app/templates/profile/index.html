@@ -1,0 +1,124 @@
+{% extends "main/index.html" %}
+
+{% block title %}Личный кабинет{% endblock %}
+
+{% block main_content %}
+  <div class="box page-card">
+    <h1 class="title is-4 title-black app-page-title">Личный кабинет</h1>
+    <p class="subtitle is-6 app-page-subtitle mb-5">
+      Управление логином, паролем, Redmine API ключом и Base URL.
+    </p>
+
+    <form
+      id="profile-form"
+      method="post"
+      data-initial-login="{{ form.login.data }}"
+      data-initial-password-old=""
+      data-initial-password-new=""
+      data-initial-redmine-api=""
+      data-initial-base-url="{{ form.redmine_base_url.data }}"
+      data-has-redmine-api-key="{{ 'true' if has_redmine_api_key else 'false' }}"
+      data-has-redmine-base-url="{{ 'true' if has_redmine_base_url else 'false' }}"
+      data-trigger-redmine-validation="{{ 'true' if trigger_redmine_validation else 'false' }}"
+    >
+      {{ form.csrf_token }}
+
+      <div class="field" data-field-wrapper="login">
+        <label class="label" for="{{ form.login.id }}">{{ form.login.label.text }}</label>
+        <div class="control">
+          {{ form.login(class="input", **form.login.render_kw) }}
+        </div>
+        {% for error in form.login.errors %}
+          <p class="help is-danger">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <div class="field" data-field-wrapper="password_old">
+        <label class="label" for="{{ form.password_old.id }}">{{ form.password_old.label.text }}</label>
+        <div class="field has-addons">
+          <div class="control is-expanded">
+            {{ form.password_old(class="input", **form.password_old.render_kw) }}
+          </div>
+          <div class="control">
+            <button
+              type="button"
+              class="button"
+              data-toggle-password-for="password_old"
+              aria-label="Показать или скрыть текущий пароль"
+            >
+              <span class="icon"><i class="fas fa-eye"></i></span>
+            </button>
+          </div>
+        </div>
+        {% for error in form.password_old.errors %}
+          <p class="help is-danger">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <div class="field" data-field-wrapper="password_new">
+        <label class="label" for="{{ form.password_new.id }}">{{ form.password_new.label.text }}</label>
+        <div class="field has-addons">
+          <div class="control is-expanded">
+            {{ form.password_new(class="input", **form.password_new.render_kw) }}
+          </div>
+          <div class="control">
+            <button
+              type="button"
+              class="button"
+              data-toggle-password-for="password_new"
+              aria-label="Показать или скрыть новый пароль"
+            >
+              <span class="icon"><i class="fas fa-eye"></i></span>
+            </button>
+          </div>
+        </div>
+        {% for error in form.password_new.errors %}
+          <p class="help is-danger">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <div class="field" data-field-wrapper="redmine-api">
+        <label class="label" for="{{ form.redmine_api.id }}">{{ form.redmine_api.label.text }}</label>
+        <div class="control">
+          {% if has_redmine_api_key %}
+            {{ form.redmine_api(class="input", placeholder="••••••••", **form.redmine_api.render_kw) }}
+          {% else %}
+            {{ form.redmine_api(class="input", **form.redmine_api.render_kw) }}
+          {% endif %}
+        </div>
+        <p class="help">Ключ сохраняется один раз и больше не отображается в открытом виде.</p>
+        {% for error in form.redmine_api.errors %}
+          <p class="help is-danger">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <div class="field" data-field-wrapper="base-url">
+        <label class="label" for="{{ form.redmine_base_url.id }}">{{ form.redmine_base_url.label.text }}</label>
+        <div class="control">
+          {{ form.redmine_base_url(class="input", placeholder="https://redmine.example.com", **form.redmine_base_url.render_kw) }}
+        </div>
+        <p class="help">Адрес экземпляра Redmine, например: https://redmine.example.com</p>
+        {% for error in form.redmine_base_url.errors %}
+          <p class="help is-danger">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <div class="field">
+        <div class="control is-flex is-align-items-center">
+          {{ form.submit(class="button is-brand") }}
+          <span
+            id="profile-save-loading"
+            class="icon is-hidden ml-2"
+            data-profile-save-loading
+            aria-hidden="true"
+            aria-label="Проверка подключения к Redmine"
+          >
+            <i class="fas fa-spinner fa-pulse"></i>
+          </span>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/profile.js') }}"></script>
+{% endblock %}

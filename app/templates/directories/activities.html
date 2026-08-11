@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Справочник Activity{% endblock %}
+
+{% block content %}
+<main class="section">
+  <div class="container">
+    <h1 class="title is-4 app-page-title">Справочник Activity</h1>
+
+    <div class="box page-card">
+      <form method="post" action="{{ url_for('directories.activities') }}" data-activities-form="true">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="table-wrap">
+          <table class="table is-fullwidth is-striped is-hoverable app-data-table" data-activities-table="true">
+            <thead>
+              <tr>
+                <th data-column="ID">ID</th>
+                <th data-column="Redmine ID">Redmine ID</th>
+                <th data-column="Название">Название</th>
+                {% if show_base_url_column %}
+                  <th data-column="Base URL">Base URL</th>
+                {% endif %}
+                <th data-column="Активна">Активна</th>
+                <th data-column="По умолчанию">По умолчанию</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for activity in activities %}
+                <tr data-activity-row="true" data-redmine-id="{{ activity.redmine_id }}" data-base-url="{{ activity.base_url }}">
+                  <td>{{ activity.id }}</td>
+                  <td>{{ activity.redmine_id }}</td>
+                  <td>{{ activity.name }}</td>
+                  {% if show_base_url_column %}
+                    <td>{{ activity.base_url }}</td>
+                  {% endif %}
+                  <td data-is-active="{{ 'true' if activity.is_active else 'false' }}">
+                    {{ 'true' if activity.is_active else 'false' }}
+                  </td>
+                  <td>
+                    <input
+                      type="checkbox"
+                      name="default_activity_id"
+                      value="{{ activity.id }}"
+                      data-default-checkbox="true"
+                      {% if activity.is_default %}checked{% endif %}
+                    >
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <button type="submit" class="button is-primary mt-4" data-action="save-activities">Сохранить</button>
+      </form>
+    </div>
+  </div>
+</main>
+{% endblock %}

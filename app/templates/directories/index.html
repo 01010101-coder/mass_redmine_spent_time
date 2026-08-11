@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Справочники{% endblock %}
+
+{% block content %}
+<main class="section">
+  <div class="container">
+    <h1 class="title is-4 app-page-title">Справочники</h1>
+    <div class="box page-card">
+      <a
+        class="directory-link-card"
+        href="{{ url_for('directories.activities') }}"
+        data-directory-item="Activity"
+      >
+        <span class="icon"><i class="fas fa-table-list"></i></span>
+        <span>Activity</span>
+      </a>
+    </div>
+  </div>
+</main>
+{% endblock %}

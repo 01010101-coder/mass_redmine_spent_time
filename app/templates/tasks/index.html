@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Задачи{% endblock %}
+
+{% block content %}
+<main class="section">
+  <div class="container">
+    <div class="level">
+      <div class="level-left">
+        <h1 class="title is-4 app-page-title">Задачи</h1>
+      </div>
+      <div class="level-right">
+        <a class="button is-primary" href="{{ url_for('tasks.new') }}" data-action="create-task">
+          Создать новую задачу
+        </a>
+      </div>
+    </div>
+
+    <div class="box page-card">
+      <div class="table-wrap">
+        <table class="table is-fullwidth is-striped is-hoverable app-data-table" data-tasks-table="true">
+          <thead>
+            <tr>
+              <th data-column="Название задачи">Название задачи</th>
+              <th data-column="Номер в redmine">Номер в redmine</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for task in tasks %}
+              <tr
+                data-task-row="true"
+                data-task-id="{{ task.id }}"
+                data-task-title="{{ task.redmine_issue_title }}"
+                data-task-redmine-id="{{ task.redmine_issue_id }}"
+              >
+                <td data-task-title-cell="true">
+                  <a href="{{ url_for('tasks.detail', task_id=task.id) }}">{{ task.redmine_issue_title }}</a>
+                </td>
+                <td data-task-redmine-id-cell="true">{{ task.redmine_issue_id }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+{% endblock %}

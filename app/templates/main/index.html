@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Главная{% endblock %}
+
+{% block content %}
+  <section class="section">
+    <div class="container is-max-desktop">
+      {% if show_profile_setup_warning %}
+        <div class="notification is-warning is-light mb-5" data-warning="profile-fields-missing">
+          <p class="has-text-weight-semibold">Предупреждение!</p>
+          <p>Для работы необходимо заполнить поля в профиле.</p>
+        </div>
+      {% endif %}
+      {% if show_redmine_connection_warning %}
+        <div class="notification is-warning is-light mb-5" data-warning="redmine-connection-error">
+          <p class="has-text-weight-semibold">Предупреждение!</p>
+          <p>Не удалось проверить подключение к Redmine. Проверьте API ключ и Base URL в профиле.</p>
+        </div>
+      {% endif %}
+      {% block main_content %}
+        <div class="box page-card">
+          <h1 class="title is-4 title-black app-page-title">Главная</h1>
+          <p class="subtitle is-6 app-page-subtitle mb-5">
+            Управление трудозатратами и задачами Redmine.
+          </p>
+          <a
+            class="button is-primary mb-5"
+            href="{{ url_for('time_tracking.upload') }}"
+            data-action="mark-time-entries"
+          >
+            Отметить трудозатраты
+          </a>
+
+          {% if processes is defined and processes %}
+            <h2 class="title is-5 mb-3">Процессы импорта</h2>
+            <div class="table-wrap">
+              <table
+                class="table is-fullwidth is-striped is-hoverable app-data-table"
+                data-processes-table="true"
+              >
+                <thead>
+                  <tr>
+                    <th data-column="Дата начала процесса">Дата начала процесса</th>
+                    <th data-column="Статус">Статус</th>
+                    <th data-column="Действие">Действие</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for process in processes %}
+                    <tr
+                      data-process-row="true"
+                      data-process-id="{{ process.id }}"
+                      data-process-status="{{ process.status }}"
+                      data-process-position="{{ loop.index }}"
+                    >
+                      <td data-process-started-at="true">
+                        {{ process.started_at.strftime('%Y-%m-%d %H:%M') if process.started_at else '' }}
+                      </td>
+                      <td data-process-status-label="true">{{ process.status_label }}</td>
+                      <td>
+                        <a
+                          class="button is-small is-link is-light"
+                          href="{{ url_for('time_tracking.process_mapping', process_id=process.id) }}"
+                          data-action="open-process"
+                        >
+                          Открыть
+                        </a>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% endif %}
+        </div>
+      {% endblock %}
+    </div>
+  </section>
+{% endblock %}

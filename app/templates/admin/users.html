@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Пользователи{% endblock %}
+
+{% block content %}
+  <section class="section">
+    <div class="container is-max-widescreen">
+      <div class="level mb-4">
+        <div class="level-left">
+          <div>
+            <h1 class="title is-4 title-black app-page-title">Пользователи</h1>
+            <p class="subtitle is-6 app-page-subtitle">Управление учетными записями</p>
+          </div>
+        </div>
+        <div class="level-right">
+          <a href="{{ url_for('admin.create_user') }}" class="button is-brand">
+            <span class="icon"><i class="fas fa-plus"></i></span>
+            <span>Создать</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="box page-card">
+        <div class="table-wrap">
+          <table class="table is-fullwidth is-striped is-hoverable app-data-table">
+            <thead>
+              <tr>
+                <th>id</th>
+                <th>login</th>
+                <th>role</th>
+                <th>is_active</th>
+                <th>must_change_password</th>
+                <th>created_at</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for user in users %}
+                <tr>
+                  <td>
+                    <a href="{{ url_for('admin.user_detail', user_id=user.id) }}">{{ user.id }}</a>
+                  </td>
+                  <td>{{ user.login }}</td>
+                  <td>
+                    {% if user.role == "admin" %}
+                      <span class="tag is-danger is-light">admin</span>
+                    {% else %}
+                      <span class="tag is-info is-light">user</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if user.is_active %}
+                      <span class="tag is-success is-light">true</span>
+                    {% else %}
+                      <span class="tag is-dark is-light">false</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if user.must_change_password %}
+                      <span class="tag is-warning is-light">true</span>
+                    {% else %}
+                      <span class="tag is-success is-light">false</span>
+                    {% endif %}
+                  </td>
+                  <td>{{ user.created_at }}</td>
+                </tr>
+              {% else %}
+                <tr>
+                  <td colspan="6" class="has-text-centered has-text-grey">Пользователи не найдены</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

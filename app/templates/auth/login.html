@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "macros/forms.html" import render_field, render_submit %}
+
+{% block title %}Вход{% endblock %}
+{% block body_class %}has-background-light{% endblock %}
+
+{% block content %}
+  <section class="section auth-shell">
+    <div class="container">
+      <div class="columns is-centered">
+        <div class="column is-5-tablet is-4-desktop">
+          <div class="box auth-card">
+            <div class="has-text-centered mb-5">
+              <span class="icon is-large has-text-danger">
+                <i class="fas fa-clock fa-2x"></i>
+              </span>
+              <h1 class="title is-4 mt-3">Вход в систему</h1>
+            </div>
+
+            <form method="post">
+              {{ form.csrf_token }}
+              {{ render_field(form.login) }}
+              {{ render_field(form.password) }}
+              {{ render_submit(form.submit, "is-brand") }}
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}
