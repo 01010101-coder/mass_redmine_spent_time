@@ -1,20 +1,5 @@
-from decimal import Decimal, InvalidOperation
-
 from app.models import Activity, Task
 from app.redmine.client import RedmineIssueResult, fetch_issue, normalize_base_url
-
-
-def parse_hours(raw_value: str) -> tuple[Decimal | None, str | None]:
-    normalized = (raw_value or "").strip().replace(",", ".")
-    if not normalized:
-        return None, "must_be_greater_than_zero"
-    try:
-        value = Decimal(normalized)
-    except InvalidOperation:
-        return None, "must_be_greater_than_zero"
-    if value <= 0:
-        return None, "must_be_greater_than_zero"
-    return value, None
 
 
 def resolve_activity_for_user(user, activity_redmine_id: int) -> Activity | None:

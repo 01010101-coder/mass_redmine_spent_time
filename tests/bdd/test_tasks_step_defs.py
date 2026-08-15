@@ -267,14 +267,6 @@ def task_title_saved(title: str) -> None:
     assert task is not None, f"Ожидалось название задачи '{clean(title)}'."
 
 
-@then(parsers.parse('система сохраняет часы "{hours}"'))
-def task_hours_saved(hours: str) -> None:
-    expected = Decimal(clean(hours))
-    task = Task.query.order_by(Task.id.desc()).first()
-    assert task is not None, "Ожидалась задача с сохраненными часами."
-    assert task.hours == expected, f"Ожидались часы '{expected}'."
-
-
 @then(parsers.parse('пользователь "{login}" перенаправляется в карточку созданной задачи'))
 @then(parsers.parse('система перенаправляет пользователя "{login}" в карточку созданной задачи'))
 def redirected_to_created_task(test_context: BddContext, login: str) -> None:
@@ -374,21 +366,6 @@ def field_filled(test_context: BddContext, field_name: str, value: str) -> None:
     raise AssertionError(f"Неизвестное поле '{field_name}'.")
 
 
-@then(parsers.parse('система возвращает результат валидации часов "{expected_result}"'))
-def hours_validation_result(test_context: BddContext, expected_result: str) -> None:
-    expected = clean(expected_result)
-    if expected == "accepted":
-        response = test_context.response
-        assert response is not None, "Ожидался HTTP-ответ."
-        assert response.status_code in {301, 302, 303, 307, 308}, (
-            "Ожидался успешный redirect после сохранения."
-        )
-        return
-    assert f'data-hours-validation="{expected}"' in test_context.message, (
-        f"Ожидался результат валидации часов '{expected}'."
-    )
-
-
 @then(parsers.parse('система сохраняет номер redmine "{issue_id}" для задачи "{task_id}"'))
 def task_issue_saved(issue_id: str, task_id: str) -> None:
     task = db.session.get(Task, int(clean(task_id)))
@@ -414,15 +391,6 @@ def task_activity_saved(activity_name: str, task_id: str) -> None:
     assert task.activity is not None, "Ожидалась связанная activity."
     assert task.activity.name == clean(activity_name), (
         f"Ожидалась activity '{clean(activity_name)}'."
-    )
-
-
-@then(parsers.parse('система сохраняет часы "{hours}" для задачи "{task_id}"'))
-def task_hours_saved_for_task(hours: str, task_id: str) -> None:
-    task = db.session.get(Task, int(clean(task_id)))
-    assert task is not None, "Ожидалась задача."
-    assert task.hours == Decimal(clean(hours)), (
-        f"Ожидались часы '{clean(hours)}'."
     )
 
 

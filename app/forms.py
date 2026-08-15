@@ -136,11 +136,6 @@ class TaskForm(FlaskForm):
         validators=[DataRequired(message="Activity обязательна")],
         render_kw={"data-field": "activity_id"},
     )
-    hours = StringField(
-        "Часы",
-        validators=[DataRequired(message="Часы обязательны")],
-        render_kw={**_INPUT_CLASS, "data-field": "hours"},
-    )
     comment = TextAreaField(
         "Комментарий",
         render_kw={**_INPUT_CLASS, "data-field": "comment"},

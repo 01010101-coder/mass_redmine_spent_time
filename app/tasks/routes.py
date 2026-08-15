@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from flask import Blueprint, abort, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
@@ -7,9 +9,11 @@ from app.models import Activity, Task, TaskAlias
 from app.redmine.client import normalize_base_url
 from app.tasks.services import (
     lookup_redmine_issue,
-    parse_hours,
     user_owns_task,
 )
+
+# AICODE-NOTE: Поле hours убрано из UI; при создании задачи используется внутреннее значение по умолчанию.
+_DEFAULT_TASK_HOURS = Decimal("1")
 
 
 tasks_bp = Blueprint("tasks", __name__, url_prefix="/tasks")
@@ -54,7 +58,6 @@ def _render_task_form(
     *,
     form_action: str,
     cancel_url: str,
-    hours_validation: str | None = None,
     redmine_error: str | None = None,
     status_code: int = 200,
 ):
@@ -64,7 +67,6 @@ def _render_task_form(
             form=form,
             form_action=form_action,
             cancel_url=cancel_url,
-            hours_validation=hours_validation,
             redmine_error=redmine_error,
         ),
         status_code,
@@ -118,12 +120,10 @@ def create():
     form = TaskForm()
     _populate_activity_choices(form)
     if not form.validate_on_submit():
-        hours, hours_error = parse_hours(form.hours.data or "")
         return _render_task_form(
             form,
             form_action=url_for("tasks.create"),
             cancel_url=url_for("tasks.index"),
-            hours_validation=hours_error,
             status_code=422,
         )
 
@@ -148,16 +148,6 @@ def create():
             status_code=422,
         )
 
-    hours, hours_error = parse_hours(form.hours.data)
-    if hours_error:
-        return _render_task_form(
-            form,
-            form_action=url_for("tasks.create"),
-            cancel_url=url_for("tasks.index"),
-            hours_validation=hours_error,
-            status_code=422,
-        )
-
     activity = db.session.get(Activity, form.activity_id.data)
     if activity is None or not activity.is_active:
         return _render_task_form(
@@ -172,7 +162,7 @@ def create():
         redmine_issue_id=issue_id,
         redmine_issue_title=issue_result.title or "",
         activity_id=activity.id,
-        hours=hours,
+        hours=_DEFAULT_TASK_HOURS,
         comment=(form.comment.data or "").strip() or None,
     )
     db.session.add(task)
@@ -187,7 +177,6 @@ def detail(task_id: int):
     form = TaskForm(obj=task)
     form.redmine_issue_id.data = str(task.redmine_issue_id)
     form.redmine_issue_title.data = task.redmine_issue_title
-    form.hours.data = task.hours_display
     form.comment.data = task.comment or ""
     _populate_activity_choices(form)
     form.activity_id.data = task.activity_id
@@ -214,7 +203,6 @@ def edit(task_id: int):
                 task=task,
                 form=form,
                 alias_form=alias_form,
-                hours_validation="must_be_greater_than_zero",
             ),
             422,
         )
@@ -248,20 +236,6 @@ def edit(task_id: int):
             422,
         )
 
-    hours, hours_error = parse_hours(form.hours.data)
-    if hours_error:
-        alias_form = TaskAliasForm()
-        return (
-            render_template(
-                "tasks/detail.html",
-                task=task,
-                form=form,
-                alias_form=alias_form,
-                hours_validation=hours_error,
-            ),
-            422,
-        )
-
     activity = db.session.get(Activity, form.activity_id.data)
     if activity is None or not activity.is_active:
         alias_form = TaskAliasForm()
@@ -278,7 +252,6 @@ def edit(task_id: int):
     task.redmine_issue_id = issue_id
     task.redmine_issue_title = issue_result.title or ""
     task.activity_id = activity.id
-    task.hours = hours
     task.comment = (form.comment.data or "").strip() or None
     db.session.commit()
     return render_template(
@@ -298,7 +271,6 @@ def archive(task_id: int):
     form = TaskForm(obj=task)
     form.redmine_issue_id.data = str(task.redmine_issue_id)
     form.redmine_issue_title.data = task.redmine_issue_title
-    form.hours.data = task.hours_display
     form.comment.data = task.comment or ""
     _populate_activity_choices(form)
     form.activity_id.data = task.activity_id
@@ -333,7 +305,6 @@ def add_alias(task_id: int):
     _populate_activity_choices(form)
     form.redmine_issue_id.data = str(task.redmine_issue_id)
     form.redmine_issue_title.data = task.redmine_issue_title
-    form.hours.data = task.hours_display
     form.comment.data = task.comment or ""
     form.activity_id.data = task.activity_id
 
@@ -376,7 +347,6 @@ def delete_alias(task_id: int, alias_id: int):
     _populate_activity_choices(form)
     form.redmine_issue_id.data = str(task.redmine_issue_id)
     form.redmine_issue_title.data = task.redmine_issue_title
-    form.hours.data = task.hours_display
     form.comment.data = task.comment or ""
     form.activity_id.data = task.activity_id
     return render_template(
