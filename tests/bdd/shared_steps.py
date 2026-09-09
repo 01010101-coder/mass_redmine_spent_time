@@ -68,6 +68,14 @@ def setup_redmine_mock_error(api_client: AppDriver, login: str, error_code: str)
     api_client.context.redmine_mock = {"mode": "error", "error": clean(error_code)}
 
 
+@given(parsers.parse('успешный ответ Redmine issue "{issue_id}" с названием "{title}"'))
+def setup_redmine_issue_success(test_context: BddContext, issue_id: str, title: str) -> None:
+    test_context.redmine_issue_mocks[int(clean(issue_id))] = {
+        "mode": "success",
+        "title": clean(title),
+    }
+
+
 @given(parsers.parse('статус проверки Redmine пользователя "{login}" равен "{status}"'))
 def set_redmine_connection_status(login: str, status: str) -> None:
     user = User.query.filter_by(login=clean(login)).first()
@@ -100,6 +108,16 @@ def open_profile_page(api_client: AppDriver, login: str) -> None:
 @when(parsers.parse('пользователь "{login}" открывает главную страницу'))
 def open_main_page(api_client: AppDriver, login: str) -> None:
     api_client.open_main(clean(login))
+
+
+@when(parsers.parse('пользователь "{login}" запускает перепроверку подключения к Redmine с главной страницы'))
+def recheck_redmine_connection_from_main(api_client: AppDriver, login: str) -> None:
+    api_client.recheck_redmine_connection_from_main(clean(login))
+
+
+@when(parsers.parse('пользователь "{login}" выполняет успешный запрос задачи Redmine по номеру "{issue_id}"'))
+def run_redmine_issue_lookup(api_client: AppDriver, login: str, issue_id: str) -> None:
+    api_client.run_redmine_issue_lookup(clean(login), clean(issue_id))
 
 
 @when(parsers.parse('пользователь "{login}" запрашивает личный кабинет пользователя "{target_login}"'))

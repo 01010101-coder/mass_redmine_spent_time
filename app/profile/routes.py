@@ -6,6 +6,7 @@ from flask_login import current_user, login_required
 from app.extensions import db
 from app.forms import ProfileForm
 from app.models import User
+from app.redmine.connection_status import mark_redmine_connection_success
 from app.redmine.client import REDMINE_CONNECTION_ERROR_MESSAGE, verify_current_user
 from app.redmine.activities import ACTIVITY_SYNC_ERROR_MESSAGE, sync_activities_for_base_url
 
@@ -132,6 +133,9 @@ def _maybe_sync_activities(user: User) -> None:
     result = sync_activities_for_base_url(api_key, base_url)
     if not result.ok:
         flash(ACTIVITY_SYNC_ERROR_MESSAGE, "error")
+        return
+    if mark_redmine_connection_success(user):
+        db.session.commit()
 
 
 @profile_bp.route("/", methods=["GET", "POST"])

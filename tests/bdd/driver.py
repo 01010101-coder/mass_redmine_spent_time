@@ -317,12 +317,31 @@ class AppDriver:
 
     def run_redmine_validation(self) -> None:
         response = self.client.post("/profile/validate-redmine-connection")
+        self.context.response = response
         self.context.redmine_validation_response = response.get_json()
         self.context.redmine_validation_completed = True
 
         profile_response = self.client.get("/profile/")
         if profile_response.status_code == 200:
             self.context.message = profile_response.get_data(as_text=True)
+
+    def recheck_redmine_connection_from_main(self, login: str) -> None:
+        self.force_auth_as(login)
+        self.run_redmine_validation()
+
+    def run_redmine_issue_lookup(self, login: str, issue_id: str) -> None:
+        self.force_auth_as(login)
+        response = self.client.get(
+            f"/tasks/lookup-issue?redmine_issue_id={clean(issue_id)}",
+            follow_redirects=False,
+        )
+        self.context.response = response
+        self.context.redirect_location = response.headers.get("Location", "")
+        payload = response.get_json(silent=True)
+        if payload is None:
+            self.context.message = response.get_data(as_text=True)
+            return
+        self.context.message = str(payload)
 
     def open_directories(self, login: str) -> None:
         response = self.client.get("/directories/", follow_redirects=False)

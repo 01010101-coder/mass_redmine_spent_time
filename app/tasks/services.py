@@ -1,4 +1,6 @@
+from app.extensions import db
 from app.models import Activity, Task
+from app.redmine.connection_status import mark_redmine_connection_success
 from app.redmine.client import RedmineIssueResult, fetch_issue, normalize_base_url
 
 
@@ -24,7 +26,10 @@ def resolve_activity_by_name_for_user(user, activity_name: str) -> Activity | No
 def lookup_redmine_issue(user, issue_id: int) -> RedmineIssueResult:
     api_key = user.get_redmine_api_key() or ""
     base_url = user.redmine_base_url or "https://redmine.test.local"
-    return fetch_issue(api_key, base_url, issue_id)
+    result = fetch_issue(api_key, base_url, issue_id)
+    if result.ok and mark_redmine_connection_success(user):
+        db.session.commit()
+    return result
 
 
 def user_owns_task(user, task: Task | None) -> bool:

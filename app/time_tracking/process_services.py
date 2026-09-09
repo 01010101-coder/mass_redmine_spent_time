@@ -4,6 +4,7 @@ from decimal import Decimal, InvalidOperation
 
 from app.extensions import db
 from app.models import Task, TaskAlias, TimeTrackingProcess, TimeTrackingProcessRow
+from app.redmine.connection_status import mark_redmine_connection_success
 from app.redmine.client import create_time_entry, delete_time_entry
 
 
@@ -243,6 +244,7 @@ def post_process_to_redmine(process: TimeTrackingProcess, user) -> dict:
     process.status = TimeTrackingProcess.STATUS_COMPLETED
     process.error_message = None
     process.finished_at = datetime.utcnow()
+    mark_redmine_connection_success(user)
     db.session.commit()
     return {
         "ok": True,
@@ -297,6 +299,7 @@ def rollback_process_from_redmine(process: TimeTrackingProcess, user) -> dict:
     process.status = TimeTrackingProcess.STATUS_IN_PROGRESS
     process.error_message = None
     process.finished_at = None
+    mark_redmine_connection_success(user)
     db.session.commit()
     return {
         "ok": True,

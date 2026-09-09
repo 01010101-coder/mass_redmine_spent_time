@@ -191,6 +191,41 @@ def _error_result(
     )
 
 
+def _probe_redmine_get(api_key: str, request_url: str, timeout: int) -> tuple[bool, Optional[str]]:
+    request = urllib.request.Request(
+        request_url,
+        headers={
+            "X-Redmine-API-Key": api_key,
+            "Content-Type": "application/json",
+        },
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(
+            request,
+            timeout=timeout,
+            context=_build_ssl_context(),
+        ) as response:
+            if response.status == 200:
+                return True, None
+            return False, "unknown"
+    except urllib.error.HTTPError as exc:
+        if exc.code == 401:
+            return False, "unauthorized"
+        if exc.code == 404:
+            return False, "not_found"
+        return False, "unknown"
+    except urllib.error.URLError as exc:
+        reason = exc.reason
+        if isinstance(reason, ssl.SSLError):
+            return False, "ssl"
+        if isinstance(reason, (TimeoutError, socket.timeout)):
+            return False, "timeout"
+        return False, "network"
+    except TimeoutError:
+        return False, "timeout"
+
+
 def fetch_time_entry_activities(api_key: str, base_url: str) -> tuple[list[dict], Optional[str]]:
     global _activities_request_log
     _activities_request_log.append("GET /enumerations/time_entry_activities.json")
@@ -244,40 +279,37 @@ def verify_current_user(api_key: str, base_url: str) -> RedmineVerifyResult:
         return _verify_hook(api_key, base_url)
 
     normalized_base_url = normalize_base_url(base_url)
-    request_url = f"{normalized_base_url}/users/current.json"
-    request = urllib.request.Request(
-        request_url,
-        headers={
-            "X-Redmine-API-Key": api_key,
-            "Content-Type": "application/json",
-        },
-        method="GET",
+    # AICODE-NOTE: Сначала пингуем users/current.json, затем fallback на issues.json,
+    # чтобы снизить ложные ошибки в окружениях с нестандартными ACL/прокси.
+    primary_ok, primary_error = _probe_redmine_get(
+        api_key,
+        f"{normalized_base_url}/users/current.json",
+        5,
     )
+    if primary_ok:
+        return RedmineVerifyResult(ok=True)
+    if primary_error == "unauthorized":
+        return _error_result(error_target="redmine_api", error_code="unauthorized")
 
-    try:
-        with urllib.request.urlopen(
-            request,
-            timeout=5,
-            context=_build_ssl_context(),
-        ) as response:
-            if response.status == 200:
-                return RedmineVerifyResult(ok=True)
-            return _error_result(error_target="redmine_base_url", error_code="unknown")
-    except urllib.error.HTTPError as exc:
-        if exc.code == 401:
-            return _error_result(error_target="redmine_api", error_code="unauthorized")
-        if exc.code == 404:
-            return _error_result(error_target="redmine_base_url", error_code="not_found")
-        return _error_result(error_target="redmine_base_url", error_code="unknown")
-    except urllib.error.URLError as exc:
-        reason = exc.reason
-        if isinstance(reason, ssl.SSLError):
-            return _error_result(error_target="redmine_base_url", error_code="ssl")
-        if isinstance(reason, (TimeoutError, socket.timeout)):
-            return _error_result(error_target="redmine_base_url", error_code="timeout")
-        return _error_result(error_target="redmine_base_url", error_code="network")
-    except TimeoutError:
+    fallback_ok, fallback_error = _probe_redmine_get(
+        api_key,
+        f"{normalized_base_url}/issues.json?limit=1",
+        5,
+    )
+    if fallback_ok:
+        return RedmineVerifyResult(ok=True)
+    if fallback_error == "unauthorized":
+        return _error_result(error_target="redmine_api", error_code="unauthorized")
+
+    if primary_error == "not_found":
+        return _error_result(error_target="redmine_base_url", error_code="not_found")
+    if primary_error == "ssl":
+        return _error_result(error_target="redmine_base_url", error_code="ssl")
+    if primary_error == "timeout":
         return _error_result(error_target="redmine_base_url", error_code="timeout")
+    if primary_error == "network":
+        return _error_result(error_target="redmine_base_url", error_code="network")
+    return _error_result(error_target="redmine_base_url", error_code="unknown")
 
 
 def _issue_error_result(error_code: str, message: str) -> RedmineIssueResult:
