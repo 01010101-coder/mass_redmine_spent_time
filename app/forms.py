@@ -117,13 +117,18 @@ class ProfileForm(FlaskForm):
 
 
 class TaskForm(FlaskForm):
+    title = StringField(
+        "Название",
+        validators=[DataRequired(message="Название обязательно")],
+        render_kw={**_INPUT_CLASS, "data-field": "title"},
+    )
     redmine_issue_id = StringField(
         "Номер задачи в redmine",
         validators=[DataRequired(message="Номер задачи в redmine обязателен")],
         render_kw={**_INPUT_CLASS, "data-field": "redmine_issue_id"},
     )
     redmine_issue_title = StringField(
-        "Название задачи",
+        "Название в Redmine",
         render_kw={
             **_INPUT_CLASS,
             "data-field": "redmine_issue_title",

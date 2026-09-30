@@ -65,3 +65,4 @@ docs/
 .cursor/
 tools/
 feature-view
+.claude/

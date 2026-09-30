@@ -21,7 +21,7 @@ def _task_sort_key(task: Task) -> tuple:
 
 
 def find_matching_task(user_id: int, source_name: str) -> tuple[Task | None, str]:
-    # AICODE-NOTE: Автосопоставление сначала использует alias, затем title; при конфликте — самая новая задача.
+    # AICODE-NOTE: Импортное автосопоставление использует только alias; при конфликте — самая новая задача.
     normalized = normalize_alias_text(source_name)
     if not normalized:
         return None, TimeTrackingProcessRow.MATCH_NONE
@@ -39,15 +39,6 @@ def find_matching_task(user_id: int, source_name: str) -> tuple[Task | None, str
     if alias_tasks:
         best = sorted(alias_tasks, key=_task_sort_key)[0]
         return best, TimeTrackingProcessRow.MATCH_AUTO_ALIAS
-
-    title_tasks: list[Task] = []
-    for task in Task.query.filter_by(user_id=user_id, is_archived=False).all():
-        if normalize_alias_text(task.redmine_issue_title) == normalized:
-            title_tasks.append(task)
-
-    if title_tasks:
-        best = sorted(title_tasks, key=_task_sort_key)[0]
-        return best, TimeTrackingProcessRow.MATCH_AUTO_TITLE
 
     return None, TimeTrackingProcessRow.MATCH_NONE
 
@@ -90,11 +81,13 @@ def search_user_tasks(user_id: int, query: str) -> list[dict]:
     results: list[dict] = []
 
     for task in tasks:
-        title_norm = normalize_alias_text(task.redmine_issue_title)
+        user_title_norm = normalize_alias_text(task.title)
+        redmine_title_norm = normalize_alias_text(task.redmine_issue_title)
         issue_text = str(task.redmine_issue_id)
         alias_norms = [normalize_alias_text(alias.alias) for alias in task.aliases]
         if not normalized_query or (
-            normalized_query in title_norm
+            normalized_query in user_title_norm
+            or normalized_query in redmine_title_norm
             or normalized_query in issue_text
             or any(normalized_query in alias_norm for alias_norm in alias_norms)
         ):
@@ -102,8 +95,9 @@ def search_user_tasks(user_id: int, query: str) -> list[dict]:
                 {
                     "id": task.id,
                     "redmine_issue_id": task.redmine_issue_id,
-                    "title": task.redmine_issue_title,
-                    "label": f"{task.redmine_issue_id} | {task.redmine_issue_title}",
+                    "title": task.title,
+                    "redmine_issue_title": task.redmine_issue_title,
+                    "label": f"{task.redmine_issue_id} | {task.title}",
                 }
             )
 

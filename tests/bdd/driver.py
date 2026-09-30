@@ -36,6 +36,7 @@ class BddContext:
         self.time_entry_issue_to_row = {}  # type: Dict[int, int]
         self.task_search_results = []  # type: list
         self.last_created_process_id = None  # type: Optional[int]
+        self.last_assigned_task_id = None  # type: Optional[int]
         self.access_result = None  # type: Optional[str]
 
 
@@ -481,9 +482,11 @@ class AppDriver:
             if payload.get("ok"):
                 issue_title = payload.get("title", "")
 
+        title_value = clean(row.get("title", issue_title or "Задача"))
         response = self.client.post(
             "/tasks/",
             data={
+                "title": title_value,
                 "redmine_issue_id": issue_id,
                 "redmine_issue_title": issue_title,
                 "activity_id": str(activity_id),
@@ -525,6 +528,7 @@ class AppDriver:
         response = self.client.post(
             f"/tasks/{clean(task_id)}/edit",
             data={
+                "title": clean(row.get("title", issue_title or "Задача")),
                 "redmine_issue_id": issue_id,
                 "redmine_issue_title": issue_title,
                 "activity_id": str(activity_id),
@@ -780,6 +784,7 @@ class AppDriver:
                 user_id=user_id,
                 redmine_issue_id=task_id,
                 redmine_issue_title=f"Task {task_id}",
+                title=f"Task {task_id}",
                 activity_id=activity.id,
                 hours=Decimal("1"),
             )
@@ -830,6 +835,7 @@ class AppDriver:
                 task = Task(
                     id=task_id,
                     user_id=user.id,
+                    title=clean(row.get("title", row["redmine_issue_title"])),
                     redmine_issue_id=int(clean(row["redmine_issue_id"])),
                     redmine_issue_title=clean(row["redmine_issue_title"]),
                     activity_id=activity.id,
@@ -837,6 +843,7 @@ class AppDriver:
                 )
                 db.session.add(task)
             else:
+                task.title = clean(row.get("title", row["redmine_issue_title"]))
                 task.redmine_issue_id = int(clean(row["redmine_issue_id"]))
                 task.redmine_issue_title = clean(row["redmine_issue_title"])
             if "updated_at" in row and clean(row["updated_at"]):
@@ -914,8 +921,7 @@ class AppDriver:
         row_id: str,
         process_id: str,
     ) -> None:
-        if self.context.auth_login == clean(login):
-            self.force_auth_as(clean(login))
+        self.force_auth_as(clean(login))
         response = self.client.get(
             f"/time-tracking/tasks/search?q={clean(query)}",
             follow_redirects=False,
@@ -927,6 +933,54 @@ class AppDriver:
         self.context.task_search_results = payload.get("results", [])
         self.context.last_search_row_id = clean(row_id)
         self.context.last_search_process_id = clean(process_id)
+
+    def create_task_with_user_title(
+        self,
+        login: str,
+        title: str,
+        *,
+        redmine_issue_id: str = "411",
+        redmine_issue_title: str = "Новая Redmine задача",
+    ) -> None:
+        self.force_auth_as(clean(login))
+        activity_id = self._resolve_activity_id_by_name(clean(login), "Разработка")
+        response = self.client.post(
+            "/tasks/",
+            data={
+                "title": clean(title),
+                "redmine_issue_id": clean(redmine_issue_id),
+                "redmine_issue_title": clean(redmine_issue_title),
+                "activity_id": str(activity_id),
+                "comment": "",
+                "submit": "Сохранить",
+            },
+            follow_redirects=False,
+        )
+        self.context.response = response
+        self.context.redirect_location = response.headers.get("Location", "")
+        if response.status_code in {301, 302, 303, 307, 308}:
+            follow_response = self.client.get(response.headers["Location"], follow_redirects=False)
+            self.context.message = follow_response.get_data(as_text=True)
+        else:
+            self.context.message = response.get_data(as_text=True)
+
+    def assign_task_to_process_row(
+        self,
+        login: str,
+        process_id: str,
+        row_id: str,
+        task_id: str,
+    ) -> None:
+        self.force_auth_as(clean(login))
+        response = self.client.post(
+            f"/time-tracking/processes/{clean(process_id)}/rows/{clean(row_id)}/task",
+            json={"task_id": int(clean(task_id))},
+            follow_redirects=False,
+        )
+        self.context.response = response
+        self.context.message = response.get_data(as_text=True)
+        payload = response.get_json(silent=True) or {}
+        self.context.last_assigned_task_id = payload.get("task_id")
 
     def store_excel_rows_as_upload(self, file_name: str, rows: list[dict]) -> None:
         from tests.bdd.excel_helpers import build_xlsx_bytes

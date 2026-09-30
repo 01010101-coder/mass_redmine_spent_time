@@ -141,7 +141,7 @@ def assign_task(process_id: int, row_id: int):
     except ValueError as error:
         return jsonify({"ok": False, "message": str(error)}), 422
 
-    task_title = row.task.redmine_issue_title if row.task else None
+    task_title = row.task.title if row.task else None
     return jsonify(
         {
             "ok": True,

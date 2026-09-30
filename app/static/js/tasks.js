@@ -5,15 +5,16 @@
   }
 
   const issueField = form.querySelector('[data-field="redmine_issue_id"]');
-  const titleField = form.querySelector('[data-field="redmine_issue_title"]');
-  if (!issueField || !titleField) {
+  const redmineTitleField = form.querySelector('[data-field="redmine_issue_title"]');
+  const userTitleField = form.querySelector('[data-field="title"]');
+  if (!issueField || !redmineTitleField) {
     return;
   }
 
   let lookupTimer = null;
 
-  function clearTitle() {
-    titleField.value = "";
+  function clearRedmineTitle() {
+    redmineTitleField.value = "";
   }
 
   function setIssueFieldError(message) {
@@ -55,14 +56,17 @@
     }
     lookupTimer = setTimeout(async () => {
       const issueId = issueField.value.trim();
-      clearTitle();
+      clearRedmineTitle();
       clearIssueFieldError();
       if (!issueId) {
         return;
       }
       const data = await lookupIssue(issueId);
       if (data.ok) {
-        titleField.value = data.title || "";
+        redmineTitleField.value = data.title || "";
+        if (userTitleField && !userTitleField.value.trim()) {
+          userTitleField.value = data.title || "";
+        }
       } else if (data.message) {
         setIssueFieldError(data.message);
       }

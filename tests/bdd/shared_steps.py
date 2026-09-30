@@ -110,6 +110,15 @@ def open_main_page(api_client: AppDriver, login: str) -> None:
     api_client.open_main(clean(login))
 
 
+@when(parsers.parse('пользователь "{login}" открывает страницу "{page_name}"'))
+def open_named_page(api_client: AppDriver, login: str, page_name: str) -> None:
+    normalized_page = clean(page_name)
+    if normalized_page == "Задачи":
+        api_client.open_tasks_page(clean(login))
+        return
+    raise AssertionError(f"Неизвестная страница '{page_name}'.")
+
+
 @when(parsers.parse('пользователь "{login}" запускает перепроверку подключения к Redmine с главной страницы'))
 def recheck_redmine_connection_from_main(api_client: AppDriver, login: str) -> None:
     api_client.recheck_redmine_connection_from_main(clean(login))

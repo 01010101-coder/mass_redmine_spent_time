@@ -34,3 +34,26 @@ def lookup_redmine_issue(user, issue_id: int) -> RedmineIssueResult:
 
 def user_owns_task(user, task: Task | None) -> bool:
     return task is not None and task.user_id == user.id
+
+
+def normalize_task_title(value: str | None) -> str:
+    return (value or "").strip()
+
+
+def find_duplicate_task_title(
+    user_id: int,
+    title: str,
+    *,
+    exclude_task_id: int | None = None,
+) -> Task | None:
+    normalized = normalize_task_title(title)
+    if not normalized:
+        return None
+    query = Task.query.filter_by(
+        user_id=user_id,
+        title=normalized,
+        is_archived=False,
+    )
+    if exclude_task_id is not None:
+        query = query.filter(Task.id != exclude_task_id)
+    return query.first()

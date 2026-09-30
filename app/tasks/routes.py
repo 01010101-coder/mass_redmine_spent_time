@@ -8,7 +8,9 @@ from app.forms import TaskAliasForm, TaskForm
 from app.models import Activity, Task, TaskAlias
 from app.redmine.client import normalize_base_url
 from app.tasks.services import (
+    find_duplicate_task_title,
     lookup_redmine_issue,
+    normalize_task_title,
     user_owns_task,
 )
 
@@ -59,6 +61,7 @@ def _render_task_form(
     form_action: str,
     cancel_url: str,
     redmine_error: str | None = None,
+    title_error: str | None = None,
     status_code: int = 200,
 ):
     return (
@@ -68,9 +71,26 @@ def _render_task_form(
             form_action=form_action,
             cancel_url=cancel_url,
             redmine_error=redmine_error,
+            title_error=title_error,
         ),
         status_code,
     )
+
+
+def _populate_task_form_from_task(form: TaskForm, task: Task) -> None:
+    form.title.data = task.title
+    form.redmine_issue_id.data = str(task.redmine_issue_id)
+    form.redmine_issue_title.data = task.redmine_issue_title
+    form.comment.data = task.comment or ""
+    _populate_activity_choices(form)
+    form.activity_id.data = task.activity_id
+
+
+def _resolve_task_title(form: TaskForm, fallback_title: str) -> str:
+    resolved = normalize_task_title(form.title.data)
+    if resolved:
+        return resolved
+    return normalize_task_title(fallback_title)
 
 
 @tasks_bp.route("/", methods=["GET"])
@@ -157,8 +177,19 @@ def create():
             status_code=422,
         )
 
+    task_title = _resolve_task_title(form, issue_result.title or "")
+    if find_duplicate_task_title(current_user.id, task_title):
+        return _render_task_form(
+            form,
+            form_action=url_for("tasks.create"),
+            cancel_url=url_for("tasks.index"),
+            title_error="название задачи уже используется",
+            status_code=400,
+        )
+
     task = Task(
         user_id=current_user.id,
+        title=task_title,
         redmine_issue_id=issue_id,
         redmine_issue_title=issue_result.title or "",
         activity_id=activity.id,
@@ -174,12 +205,8 @@ def create():
 @login_required
 def detail(task_id: int):
     task = _get_owned_task(task_id)
-    form = TaskForm(obj=task)
-    form.redmine_issue_id.data = str(task.redmine_issue_id)
-    form.redmine_issue_title.data = task.redmine_issue_title
-    form.comment.data = task.comment or ""
-    _populate_activity_choices(form)
-    form.activity_id.data = task.activity_id
+    form = TaskForm()
+    _populate_task_form_from_task(form, task)
     alias_form = TaskAliasForm()
     return render_template(
         "tasks/detail.html",
@@ -249,6 +276,21 @@ def edit(task_id: int):
             422,
         )
 
+    task_title = _resolve_task_title(form, issue_result.title or "")
+    if find_duplicate_task_title(current_user.id, task_title, exclude_task_id=task.id):
+        alias_form = TaskAliasForm()
+        return (
+            render_template(
+                "tasks/detail.html",
+                task=task,
+                form=form,
+                alias_form=alias_form,
+                title_error="название задачи уже используется",
+            ),
+            400,
+        )
+
+    task.title = task_title
     task.redmine_issue_id = issue_id
     task.redmine_issue_title = issue_result.title or ""
     task.activity_id = activity.id
@@ -268,12 +310,8 @@ def archive(task_id: int):
     task = _get_owned_task(task_id)
     task.is_archived = True
     db.session.commit()
-    form = TaskForm(obj=task)
-    form.redmine_issue_id.data = str(task.redmine_issue_id)
-    form.redmine_issue_title.data = task.redmine_issue_title
-    form.comment.data = task.comment or ""
-    _populate_activity_choices(form)
-    form.activity_id.data = task.activity_id
+    form = TaskForm()
+    _populate_task_form_from_task(form, task)
     return render_template(
         "tasks/detail.html",
         task=task,
@@ -302,11 +340,7 @@ def add_alias(task_id: int):
     task = _get_owned_task(task_id)
     alias_form = TaskAliasForm()
     form = TaskForm()
-    _populate_activity_choices(form)
-    form.redmine_issue_id.data = str(task.redmine_issue_id)
-    form.redmine_issue_title.data = task.redmine_issue_title
-    form.comment.data = task.comment or ""
-    form.activity_id.data = task.activity_id
+    _populate_task_form_from_task(form, task)
 
     if not alias_form.validate_on_submit():
         return (
@@ -344,11 +378,7 @@ def delete_alias(task_id: int, alias_id: int):
     db.session.commit()
 
     form = TaskForm()
-    _populate_activity_choices(form)
-    form.redmine_issue_id.data = str(task.redmine_issue_id)
-    form.redmine_issue_title.data = task.redmine_issue_title
-    form.comment.data = task.comment or ""
-    form.activity_id.data = task.activity_id
+    _populate_task_form_from_task(form, task)
     return render_template(
         "tasks/detail.html",
         task=task,

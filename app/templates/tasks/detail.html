@@ -15,6 +15,16 @@
     >
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
+      <div class="field" data-field-wrapper="title">
+        <label class="label" for="title">Название</label>
+        <div class="control">
+          {{ form.title(class_="input" + (" is-danger" if title_error else "")) }}
+        </div>
+        {% if title_error %}
+          <p class="help is-danger" data-field-error="title">{{ title_error }}</p>
+        {% endif %}
+      </div>
+
       <div class="field" data-field-wrapper="redmine_issue_id">
         <label class="label" for="redmine_issue_id">Номер задачи в redmine</label>
         <div class="control">
@@ -26,7 +36,7 @@
       </div>
 
       <div class="field" data-field-wrapper="redmine_issue_title">
-        <label class="label" for="redmine_issue_title">Название задачи</label>
+        <label class="label" for="redmine_issue_title">Название в Redmine</label>
         <div class="control">
           {{ form.redmine_issue_title(class_="input", readonly=True, data_readonly="true", data_manual_edit_forbidden="true") }}
         </div>

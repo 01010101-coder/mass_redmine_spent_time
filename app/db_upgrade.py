@@ -2,6 +2,7 @@ from sqlalchemy import inspect, text
 from sqlalchemy.schema import CreateColumn
 
 from app.extensions import db
+from app.models import Task
 
 
 def _compile_add_column_sql(table_name: str, column) -> str:
@@ -31,4 +32,42 @@ def upgrade_schema() -> None:
             pending_changes = True
 
     if pending_changes:
+        db.session.commit()
+
+    _backfill_task_titles()
+
+
+def _backfill_task_titles() -> None:
+    # AICODE-NOTE: После добавления tasks.title заполняем его из redmine_issue_title с детерминированным суффиксом при дублях.
+    inspector = inspect(db.engine)
+    if "tasks" not in inspector.get_table_names():
+        return
+    existing_columns = {column["name"] for column in inspector.get_columns("tasks")}
+    if "title" not in existing_columns:
+        return
+
+    tasks = Task.query.order_by(Task.user_id.asc(), Task.id.asc()).all()
+    if not tasks:
+        return
+
+    titles_by_user: dict[int, set[str]] = {}
+    changed = False
+    for task in tasks:
+        current_title = (task.title or "").strip()
+        if current_title:
+            titles_by_user.setdefault(task.user_id, set()).add(current_title)
+            continue
+
+        base_title = (task.redmine_issue_title or "").strip() or f"Задача {task.id}"
+        candidate = base_title
+        user_titles = titles_by_user.setdefault(task.user_id, set())
+        if candidate in user_titles:
+            candidate = f"{base_title} ({task.id})"
+        while candidate in user_titles:
+            candidate = f"{base_title} ({task.id})"
+        task.title = candidate
+        user_titles.add(candidate)
+        changed = True
+
+    if changed:
         db.session.commit()

@@ -84,6 +84,7 @@ def user_task_exists(raw_login: str, table: str) -> None:
 
     task_kwargs = {
         "user_id": user.id,
+        "title": clean(row.get("title", row["redmine_issue_title"])),
         "redmine_issue_id": int(clean(row["redmine_issue_id"])),
         "redmine_issue_title": clean(row["redmine_issue_title"]),
         "activity_id": activity.id,
@@ -144,15 +145,6 @@ def task_form_title_set(test_context: BddContext, title: str) -> None:
     assert test_context.task_form_state.get("redmine_issue_title") == clean(title), (
         f"Ожидалось название '{clean(title)}'."
     )
-
-
-@when(parsers.parse('пользователь "{login}" открывает страницу "{page_name}"'))
-def open_named_page(api_client: AppDriver, login: str, page_name: str) -> None:
-    normalized_page = clean(page_name)
-    if normalized_page == "Задачи":
-        api_client.open_tasks_page(clean(login))
-        return
-    raise AssertionError(f"Неизвестная страница '{page_name}'.")
 
 
 @when(parsers.parse('пользователь "{login}" изменяет номер задачи redmine на "{issue_id}"'))
@@ -311,9 +303,9 @@ def task_not_created(login: str) -> None:
 
 @then(parsers.parse('система очищает поле "{field_name}"'))
 def field_cleared(test_context: BddContext, field_name: str) -> None:
-    if clean(field_name) == "Название задачи":
+    if clean(field_name) == "Название в Redmine":
         assert test_context.task_form_state.get("redmine_issue_title") == "", (
-            "Поле 'Название задачи' должно быть очищено."
+            "Поле 'Название в Redmine' должно быть очищено."
         )
         return
     raise AssertionError(f"Неизвестное поле '{field_name}'.")
@@ -337,7 +329,7 @@ def redmine_title_fetched(api_client: AppDriver, test_context: BddContext, title
 @then(parsers.parse('система заполняет поле "{field_name}" значением "{value}"'))
 def field_filled(test_context: BddContext, field_name: str, value: str) -> None:
     expected = clean(value)
-    if clean(field_name) == "Название задачи":
+    if clean(field_name) == "Название в Redmine":
         assert test_context.task_form_state.get("redmine_issue_title") == expected, (
             f"Ожидалось значение '{expected}'."
         )
@@ -409,9 +401,9 @@ def task_comment_saved(comment: str, task_id: str) -> None:
     )
 )
 def field_not_editable(test_context: BddContext, login: str, field_name: str) -> None:
-    assert clean(field_name) == "Название задачи", f"Неизвестное поле '{field_name}'."
+    assert clean(field_name) == "Название в Redmine", f"Неизвестное поле '{field_name}'."
     assert 'data-manual-edit-forbidden="true"' in test_context.message, (
-        "Поле 'Название задачи' должно быть недоступно для ручного редактирования."
+        "Поле 'Название в Redmine' должно быть недоступно для ручного редактирования."
     )
 
 

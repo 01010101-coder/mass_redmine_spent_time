@@ -30,11 +30,15 @@
               <tr
                 data-task-row="true"
                 data-task-id="{{ task.id }}"
-                data-task-title="{{ task.redmine_issue_title }}"
+                data-task-title="{{ task.title }}"
+                data-task-redmine-title="{{ task.redmine_issue_title }}"
                 data-task-redmine-id="{{ task.redmine_issue_id }}"
               >
                 <td data-task-title-cell="true">
-                  <a href="{{ url_for('tasks.detail', task_id=task.id) }}">{{ task.redmine_issue_title }}</a>
+                  <a href="{{ url_for('tasks.detail', task_id=task.id) }}">{{ task.title }}</a>
+                  <div class="is-size-7 has-text-grey" data-task-redmine-reference="true">
+                    Redmine: {{ task.redmine_issue_title }}
+                  </div>
                 </td>
                 <td data-task-redmine-id-cell="true">{{ task.redmine_issue_id }}</td>
               </tr>

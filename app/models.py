@@ -80,9 +80,14 @@ class Activity(db.Model):
 
 class Task(db.Model):
     __tablename__ = "tasks"
+    __table_args__ = (
+        db.UniqueConstraint("user_id", "title", name="uq_task_user_title"),
+    )
 
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
+    # AICODE-NOTE: title — пользовательское «Название» задачи в системе; redmine_issue_title только справочно.
+    title = db.Column(db.String(512), nullable=False, default="", server_default="")
     redmine_issue_id = db.Column(db.Integer, nullable=False, index=True)
     redmine_issue_title = db.Column(db.String(512), nullable=False)
     activity_id = db.Column(db.Integer, db.ForeignKey("activities.id"), nullable=False)
